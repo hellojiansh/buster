@@ -9,8 +9,18 @@ async function isStorageArea({area = 'local'} = {}) {
   }
 }
 
+async function getEffectiveArea(area) {
+  if (area === 'session' && !(await isStorageArea({area}))) {
+    return 'local';
+  }
+
+  return area;
+}
+
 const storageReady = {local: false, session: false, sync: false};
 async function isStorageReady({area = 'local'} = {}) {
+  area = await getEffectiveArea(area);
+
   if (storageReady[area]) {
     return true;
   } else {
@@ -25,6 +35,8 @@ async function isStorageReady({area = 'local'} = {}) {
 }
 
 async function ensureStorageReady({area = 'local'} = {}) {
+  area = await getEffectiveArea(area);
+
   if (!storageReady[area]) {
     return new Promise((resolve, reject) => {
       let stop;
@@ -50,21 +62,25 @@ async function ensureStorageReady({area = 'local'} = {}) {
 }
 
 async function get(keys = null, {area = 'local'} = {}) {
+  area = await getEffectiveArea(area);
   await ensureStorageReady({area});
   return browser.storage[area].get(keys);
 }
 
 async function set(obj, {area = 'local'} = {}) {
+  area = await getEffectiveArea(area);
   await ensureStorageReady({area});
   return browser.storage[area].set(obj);
 }
 
 async function remove(keys, {area = 'local'} = {}) {
+  area = await getEffectiveArea(area);
   await ensureStorageReady({area});
   return browser.storage[area].remove(keys);
 }
 
 async function clear({area = 'local'} = {}) {
+  area = await getEffectiveArea(area);
   await ensureStorageReady({area});
   return browser.storage[area].clear();
 }
